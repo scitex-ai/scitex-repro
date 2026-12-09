@@ -34,7 +34,7 @@ name: release
 # fail-loud: a missing SIF/shim/interpreter is a HARD error, never a
 # bare-runner fallback.
 #
-# runs-on driven by repo Actions Variable CI_RUNS_ON; SIF + apptainer paths
+# Runner preference comes from CI_RUNS_ON or SCITEX_CI_RUNS_ON. SIF + Apptainer paths
 # come from SCITEX_CI_SIF / SCITEX_CI_APPTAINER as verified absolute paths.
 # The wrapper checks the reviewed executable and image digests before entry.
 #
@@ -58,7 +58,7 @@ env:
 jobs:
   test:
     timeout-minutes: 30
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["self-hosted","Linux","X64","scitex-ci"]') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || vars.SCITEX_CI_RUNS_ON || '["self-hosted","Linux","X64","scitex-ci"]') }}
     strategy:
       fail-fast: false
       matrix:
@@ -99,7 +99,7 @@ jobs:
   build:
     timeout-minutes: 30
     needs: test
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["self-hosted","Linux","X64","scitex-ci"]') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || vars.SCITEX_CI_RUNS_ON || '["self-hosted","Linux","X64","scitex-ci"]') }}
     outputs:
       version: ${{ steps.ver.outputs.version }}
     steps:
@@ -131,7 +131,7 @@ jobs:
   publish:
     timeout-minutes: 30
     needs: build
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["self-hosted","Linux","X64","scitex-ci"]') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || vars.SCITEX_CI_RUNS_ON || '["self-hosted","Linux","X64","scitex-ci"]') }}
     environment:
       name: pypi
       url: https://pypi.org/p/scitex-repro
@@ -163,7 +163,7 @@ jobs:
   release:
     timeout-minutes: 15
     needs: [build, publish]
-    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || '["self-hosted","Linux","X64","scitex-ci"]') }}
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON || vars.SCITEX_CI_RUNS_ON || '["self-hosted","Linux","X64","scitex-ci"]') }}
     permissions:
       contents: write
     steps:
