@@ -10,7 +10,7 @@ name: ci
 # only triggers, concurrency, and thin `uses:` calls.
 #
 # These unchanged shared callers select their genuine hosted Ubuntu defaults.
-# The separate tag-release workflow explicitly selects CI_RUNS_ON and the SIF.
+# The separate tag-release workflow selects the runner preference and SIF.
 # Only the matrix's declared Codecov secret is forwarded to package CI; the
 # original named-secret CLA caller remains in cla.yml.
 #
