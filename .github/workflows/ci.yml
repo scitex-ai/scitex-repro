@@ -9,10 +9,10 @@ name: ci
 # the retired consolidated pr-ci.yml/release-ci.yml pair). This file carries
 # only triggers, concurrency, and thin `uses:` calls.
 #
-# These unchanged shared callers select their genuine hosted Ubuntu defaults.
-# The separate tag-release workflow selects the runner preference and SIF.
-# Only the matrix's declared Codecov secret is forwarded to package CI; the
-# original named-secret CLA caller remains in cla.yml.
+# Runner policy: each call passes the Actions Variable CI_RUNS_ON; without it
+# the jobs run on GitHub's machines. The shared workflows decide who may use our
+# own machines (forks never do). The tag-release workflow selects its own runner.
+# Only the matrix's declared Codecov secret is forwarded to package CI.
 #
 # Required-status-check contexts (branch protection must reference these;
 # under workflow_call GitHub renders "<caller-job-id> / <reusable job name>"):
@@ -40,14 +40,28 @@ concurrency:
 jobs:
   pytest-matrix:
     uses: scitex-ai/.github/.github/workflows/pytest-matrix.yml@main
+    with:
+      runs_on: ${{ vars.CI_RUNS_ON || '["ubuntu-latest"]' }}
     secrets:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   import-smoke:
     uses: scitex-ai/.github/.github/workflows/import-smoke.yml@main
+    with:
+      runs_on: ${{ vars.CI_RUNS_ON || '["ubuntu-latest"]' }}
 
   quality-audit:
     uses: scitex-ai/.github/.github/workflows/quality-audit.yml@main
+    with:
+      runs_on: ${{ vars.CI_RUNS_ON || '["ubuntu-latest"]' }}
 
   rtd-sphinx-build:
+    # The callee's publish-sphinx-bundle / dev-original-sphinx jobs request these.
+    # GitHub checks them at startup even when those jobs are skipped, so a repo
+    # whose default GITHUB_TOKEN is read-only must grant them here explicitly.
+    permissions:
+      contents: write
+      pull-requests: write
     uses: scitex-ai/.github/.github/workflows/rtd-sphinx-build.yml@main
+    with:
+      runs_on: ${{ vars.CI_RUNS_ON || '["ubuntu-latest"]' }}
