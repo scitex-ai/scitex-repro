@@ -4,12 +4,25 @@ set -euo pipefail
 INNER="${1:?inner script required}"
 shift
 case "$INNER" in build-in-sif.sh|publish-in-sif.sh|run-in-sif.sh) ;; *) echo '::error::unknown inner script'; exit 1;; esac
-APPTAINER="${SCITEX_CI_APPTAINER:?verified absolute Apptainer path required}"
-SIF="${SCITEX_CI_SIF:?verified absolute SIF path required}"
+APPTAINER="${SCITEX_CI_APPTAINER:?Apptainer path required}"
+SIF="${SCITEX_CI_SIF:?SIF path required}"
+# An Actions variable holds a leading "~" as it is: the shell does not expand it.
+APPTAINER="${APPTAINER/#\~\//$HOME/}"
+SIF="${SIF/#\~\//$HOME/}"
 [[ "$APPTAINER" = /* && "$SIF" = /* ]] || { echo '::error::absolute executable/image paths required'; exit 1; }
-[ -x "$APPTAINER" ] && [ -f "$SIF" ]
-printf '%s  %s\n' 7bdb501fdddbb7264b4e4d6038e0ec27201f63e217519e5f7f0db950c9285ddd "$APPTAINER" | sha256sum --check --status
-printf '%s  %s\n' aa5836a6c317640d7e20f01eb79aa7385b3dca2f369b595065c50ba3dd34a7d5 "$SIF" | sha256sum --check --status
+# Not every runner has the shim that the variable names. The digest decides below, not the path.
+[ -x "$APPTAINER" ] || APPTAINER=/usr/bin/apptainer
+[ -x "$APPTAINER" ] || { echo "::error::no Apptainer at $APPTAINER on $(hostname)"; exit 1; }
+[ -f "$SIF" ] || { echo "::error::no image at $SIF on $(hostname)"; exit 1; }
+digest="$(sha256sum "$APPTAINER" | cut -d' ' -f1)"
+case "$digest" in
+    7bdb501fdddbb7264b4e4d6038e0ec27201f63e217519e5f7f0db950c9285ddd) ;; # Apptainer 1.5.3
+    5dc04ef6490f8349a3b5db2a07a3447ac492320078e14b11eace14caa3230aba) ;; # Apptainer 1.5.5
+    *) echo "::error::Apptainer on $(hostname) is not a build we have checked: $digest"; exit 1 ;;
+esac
+digest="$(sha256sum "$SIF" | cut -d' ' -f1)"
+[ "$digest" = aa5836a6c317640d7e20f01eb79aa7385b3dca2f369b595065c50ba3dd34a7d5 ] || {
+    echo "::error::the image on $(hostname) is not the one we have checked: $digest"; exit 1; }
 : "${RUNNER_TEMP:?job-owned runner temporary directory required}"
 STATE="$(mktemp -d "$RUNNER_TEMP/repro-${GITHUB_JOB:?}-${GITHUB_RUN_ID:?}-${GITHUB_RUN_ATTEMPT:?}.XXXXXX")"
 mkdir -p "$STATE/apptainer-config" "$STATE/apptainer-tmp"

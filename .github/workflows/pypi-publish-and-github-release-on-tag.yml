@@ -35,7 +35,8 @@ name: release
 # bare-runner fallback.
 #
 # Runner preference comes from CI_RUNS_ON or SCITEX_CI_RUNS_ON. SIF + Apptainer paths
-# come from SCITEX_CI_SIF / SCITEX_CI_APPTAINER as verified absolute paths.
+# come from SCITEX_CI_SIF / SCITEX_CI_APPTAINER; exec-in-sif.sh expands a leading "~"
+# and accepts only the digests it names.
 # The wrapper checks the reviewed executable and image digests before entry.
 #
 # Manual re-run: the workflow also accepts a `version` input via
