@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `pyproject.toml`: the linter's table holds only the linter's settings. A stray list of
+  requirements stood in it; the real one is in the `dev` extra.
+
 ## [0.2.0] — 2026-12-25
 
 - ci: the release jobs expand a leading `~` in the configured paths, use
