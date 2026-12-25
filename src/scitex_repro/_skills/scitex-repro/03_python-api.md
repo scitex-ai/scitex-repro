@@ -20,7 +20,7 @@ Public symbols in `scitex_repro.__all__`:
 | `gen_id` | function | Lowercase alias of `gen_ID`. |
 | `gen_timestamp` | function | Short filename-safe timestamp string. |
 | `timestamp` | function | Alias of `gen_timestamp`. |
-| `hash_array` | function | Deterministic hex hash of a numpy array. |
+| `hash_array` | function | Deterministic hash of a numpy array; `version=2` includes dtype and shape. |
 | `fix_seeds` | function | **Deprecated.** Back-compat wrapper that returns `RandomStateManager(seed)`. |
 
 ## Signatures
@@ -48,7 +48,7 @@ gen_id(time_format: str = "%YY-%mM-%dD-%Hh%Mm%Ss", N: int = 8) -> str
 gen_timestamp() -> str
 timestamp() -> str
 
-hash_array(array_data: "numpy.ndarray") -> str
+hash_array(array_data: "numpy.ndarray", *, version: int = 1) -> str
 
 fix_seeds(seed=42, os=True, random=True, np=True, torch=True,
           tf=False, jax=False, verbose=False, **kwargs) -> RandomStateManager  # deprecated

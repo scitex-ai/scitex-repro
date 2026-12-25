@@ -7,6 +7,24 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- Add `hash_array(arr, version=2)`, which covers dtype, shape and content (#47).
+  - What was wrong: since the first release (0.1.3), and before that in
+    `scitex.repro`, `hash_array()` hashes the raw bytes only. Arrays with the
+    same bytes but another shape or dtype get the same value, for example
+    `(2, 3)` and `(3, 2)`, or `np.zeros(4, int)` and `np.zeros(4)`. For object
+    arrays it hashes memory addresses, so equal content can give different
+    values; padding bytes of aligned structured arrays and of long doubles can
+    do the same.
+  - Stored values stay valid: `hash_array(arr)` returns what it always did. New
+    values start with `v2-`, so a record says which version it needs:
+    `hash_array(arr, version=2 if stored.startswith("v2-") else 1) == stored`.
+  - Who should look again: anyone who took a matching value as proof that shape
+    or dtype did not change, or who stored values of object arrays, aligned
+    structured arrays or long doubles. Compare shape and dtype once by hand and
+    store a version 2 value.
+  - The default version now gives a `UserWarning` for object arrays. Version 2
+    refuses content it cannot hash (`TypeError`), and masked arrays.
+
 - Fix Python random state after cold optional-framework imports so first and later
   manager constructions start at the same seed; add a fresh-process regression.
 

@@ -42,7 +42,7 @@ from scitex_repro import RandomStateManager, gen_ID, hash_array
 
 rng = RandomStateManager(seed=42)
 data = rng("data").random(100)
-print(gen_ID(), hash_array(data))
+print(gen_ID(), hash_array(data, version=2))
 ```
 
 ## Demo
@@ -117,7 +117,7 @@ rng = RandomStateManager(seed=42)  # restart named streams with the same seed
 
 # Timestamped IDs and deterministic array fingerprints
 exp_id = gen_ID()                         # timestamp + random suffix
-fingerprint = hash_array(data)
+fingerprint = hash_array(data, version=2)  # dtype, shape and content
 ```
 
 </details>
