@@ -37,8 +37,12 @@ Or use the module-level singleton:
 ```python
 from scitex_repro import get, reset
 rng = get()            # lazy singleton, seed=42
-reset(seed=123)        # rebuild singleton with new seed
+rng = reset(seed=123)  # replace singleton and use the returned manager
 ```
+
+Existing references still point to the previous manager. `reset` is a module-level
+function; manager instances have no `reset()` method. To restart a local named
+stream, create a new `RandomStateManager` with the same seed.
 
 ## Unique IDs and timestamps
 
@@ -57,8 +61,17 @@ ts     = gen_timestamp()         # e.g. "2026-0423-1405"
 import numpy as np
 from scitex_repro import hash_array
 
-h = hash_array(np.arange(10))    # stable SHA-based hex digest
+data = np.arange(10)
+stored = hash_array(data, version=2)    # "v2-" + 16 hex digits: dtype, shape, content
+
+# Compare with a stored value of either version
+version = 2 if stored.startswith("v2-") else 1
+assert hash_array(data, version=version) == stored
 ```
+
+The default is version 1, kept for stored values. It covers the raw bytes only:
+arrays that differ in shape or dtype can share a value, and values of object
+arrays have no meaning. Use `version=2` for new records.
 
 ## Deprecated
 
