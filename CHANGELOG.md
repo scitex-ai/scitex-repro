@@ -7,6 +7,11 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+- ci: the release jobs expand a leading `~` in the configured paths, use
+  `/usr/bin/apptainer` where the configured shim is missing, and accept the two
+  Apptainer builds of our runners (1.5.3 and 1.5.5), each by its digest. The
+  release of 0.1.8 stopped on the first of these; 0.1.8 was never published.
+
 - Fix Python random state after cold optional-framework imports so first and later
   manager constructions start at the same seed; add a fresh-process regression.
 
