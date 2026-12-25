@@ -7,6 +7,8 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-25
+
 - ci: the release jobs expand a leading `~` in the configured paths, use
   `/usr/bin/apptainer` where the configured shim is missing, and accept the two
   Apptainer builds of our runners (1.5.3 and 1.5.5), each by its digest. The
