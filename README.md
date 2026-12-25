@@ -131,7 +131,7 @@ The umbrella supplies that CLI adapter; `pip install scitex-repro` alone provide
 the Python library, not the `scitex` command. Use `scitex repro --help` to inspect
 the umbrella's commands.
 
->Four Freedoms for Research
+>Four Freedoms for Scientific Research
 >
 >0. The freedom to **run** your research anywhere — your machine, your terms.
 >1. The freedom to **study** how every step works — from raw data to final manuscript.

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "scitex-repro"
-version = "0.1.8"
+version = "0.2.0"
 description = "Reproducibility utilities (random state, timestamps, hashing)"
 readme = "README.md"
 license = "AGPL-3.0-only"
