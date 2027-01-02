@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import pytest
 
-pytestmark = pytest.mark.e2e
-
 from scitex_repro import RandomStateManager, hash_array
+
+pytestmark = pytest.mark.e2e
 
 
 def test_same_seed_same_stream() -> None:
@@ -31,6 +31,14 @@ def test_different_seed_different_stream() -> None:
     assert bool((first == second).all()) is False
 
 
+def _without_tensorflow_seeding_warnings(stderr: str) -> str:
+    return "".join(
+        line
+        for line in stderr.splitlines(keepends=True)
+        if not line.startswith("WARN: TensorFlow seeding skipped:")
+    )
+
+
 def test_verify_caches_then_confirms(capsys: pytest.CaptureFixture[str]) -> None:
     # Arrange
     mgr = RandomStateManager(seed=7)
@@ -40,11 +48,16 @@ def test_verify_caches_then_confirms(capsys: pytest.CaptureFixture[str]) -> None
     confirmed = mgr.verify(data, "e2e-verify-cache")
     captured = capsys.readouterr()
     # Assert
-    assert (cached, confirmed, captured.out, captured.err) == (
+    assert (
+        cached,
+        confirmed,
+        captured.out,
+        _without_tensorflow_seeding_warnings(captured.err),
+    ) == (
         True,
         True,
         "OK: Reproducibility verified for 'e2e-verify-cache'\n",
-        "",
+        _without_tensorflow_seeding_warnings(""),
     )
 
 
