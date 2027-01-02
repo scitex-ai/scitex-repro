@@ -97,6 +97,11 @@ uv pip install "scitex-repro[all]"
 
 </details>
 
+On Python 3.13, the test extra uses NumPy below 2.6 because TensorFlow 2.22.1
+fails to import with NumPy 2.6. TensorFlow seeding is untested on Python 3.13
+with combinations that hit this import error. The test reports the NumPy
+version when it skips.
+
 ## Architecture
 
 ```mermaid

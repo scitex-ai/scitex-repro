@@ -270,16 +270,18 @@ def tensorflow():
         return pytest.importorskip("tensorflow")
     except AttributeError as exc:
         known_error = (
-            str(exc)
-            == "'builtin_function_or_method' object has no attribute '_tf_api_names'"
+            "builtin_function_or_method" in str(exc)
+            and "has no attribute" in str(exc)
+            and "_tf_api_names" in str(exc)
             and any(
-                Path(frame.filename).name == "np_dtypes.py"
+                Path(frame.filename).parts[-5:]
+                == ("tensorflow", "python", "ops", "numpy_ops", "np_dtypes.py")
                 for frame in traceback.extract_tb(exc.__traceback__)
             )
         )
         if not known_error:
             raise
-        pytest.skip(f"TensorFlow not importable here (NumPy {np.__version__}): {exc}")
+        pytest.skip(f"TensorFlow cannot be imported with NumPy {np.__version__}: {exc}")
 
 
 def test_construction_seeds_tensorflow_random_when_tensorflow_is_available(tensorflow):
@@ -341,6 +343,7 @@ def test_construction_derives_jax_key_from_seed_when_jax_is_available():
 # Edge cases — seeds and names
 # ============================================================================
 
+
 def test_random_state_manager_accepts_seed_zero():
     # Arrange
     # (no inputs)
@@ -380,6 +383,7 @@ def test_named_generator_with_digit_characters_in_name_is_not_none():
 # ============================================================================
 # Verification API surface
 # ============================================================================
+
 
 def test_random_state_manager_has_verify_attribute():
     # Arrange

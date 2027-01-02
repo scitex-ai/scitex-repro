@@ -50,6 +50,8 @@ torch = [
 dev = [
     "jax",
     "jaxlib",
+    # TensorFlow 2.22.1 cannot import with NumPy 2.6 on Python 3.13.
+    'numpy<2.6; python_version == "3.13"',
     "pytest",
     "pytest-cov",
     "ruff",
