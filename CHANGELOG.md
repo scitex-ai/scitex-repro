@@ -7,10 +7,22 @@ versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] — 2027-01-02
+
+### Added
+
+- Run `examples/galaxy.py` to draw three galaxies and compare the results in
+  your browser. Running seed 42 twice gives the same drawing. Seed 7 gives a
+  different one.
+
 ### Fixed
 
-- `pyproject.toml`: the linter's table holds only the linter's settings. A stray list of
-  requirements stood in it; the real one is in the `dev` extra.
+- If TensorFlow fails to load, the random-state manager warns you and keeps
+  working with the other libraries.
+- On Python 3.13, the development extra uses NumPy below 2.6 so the TensorFlow
+  seeding test can run.
+- Removed a stray dependency list from the linter settings. The dependencies
+  are listed in the `dev` extra.
 
 ## [0.2.0] — 2026-12-25
 
