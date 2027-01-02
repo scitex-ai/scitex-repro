@@ -47,7 +47,7 @@ print(gen_ID(), hash_array(data, version=2))
 
 ## Recreate the three galaxies from the film
 
-Run this from a checkout of this repository:
+Run the [galaxy example](examples/galaxy.py) from a checkout of this repository:
 
 ```bash
 pip install scitex-repro
