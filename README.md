@@ -45,6 +45,19 @@ data = rng("data").random(100)
 print(gen_ID(), hash_array(data, version=2))
 ```
 
+## Recreate the three galaxies from the film
+
+Run this from a checkout of this repository:
+
+```bash
+pip install scitex-repro
+python examples/galaxy.py
+```
+
+Open `galaxies/galaxies.html`. The script simulates the stars and writes three SVGs
+using the installed package and NumPy. Seeds 42 and 42 give byte-identical SVGs.
+Seed 7 draws a different galaxy. The script uses no downloads or data files.
+
 ## Demo
 
 ```mermaid
@@ -83,6 +96,11 @@ uv pip install "scitex-repro[all]"
 | `docs` | Sphinx build (`sphinx`, theme/parser extensions) |
 
 </details>
+
+On Python 3.13, the test extra uses NumPy below 2.6 because TensorFlow 2.22.1
+fails to import with NumPy 2.6. TensorFlow seeding is untested on Python 3.13
+with combinations that hit this import error. The test reports the NumPy
+version when it skips.
 
 ## Architecture
 

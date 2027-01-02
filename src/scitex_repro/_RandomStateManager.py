@@ -1,14 +1,6 @@
 #!/usr/bin/env python3
 # Extracted from scitex-python/src/scitex/repro/_RandomStateManager.py
 # ----------------------------------------
-from __future__ import annotations
-
-import os
-
-__FILE__ = __file__
-__DIR__ = os.path.dirname(__FILE__)
-# ----------------------------------------
-
 """
 Clean, simple RandomStateManager for scientific reproducibility.
 
@@ -18,15 +10,24 @@ Main API:
     rng.verify(obj, "name")             # Verify reproducibility
 """
 
+from __future__ import annotations
+
 import hashlib
 import json
-import scitex_logging as slogging
+import os
 import pickle
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
+import scitex_logging as slogging
+
 from scitex_repro._config import get_paths
+from scitex_repro._fingerprint import fingerprint
+from scitex_repro._seed_frameworks import seed_frameworks
+
+__FILE__ = __file__
+__DIR__ = os.path.dirname(__FILE__)
 
 log = slogging.getLogger(__name__)
 
@@ -66,98 +67,8 @@ class RandomStateManager:
         self._auto_fix_seeds(verbose=verbose)
 
     def _auto_fix_seeds(self, verbose=None):
-        """Automatically detect and fix ALL available random modules."""
-        # Use instance verbose if not specified
-        if verbose is None:
-            verbose = self.verbose
-
-        # OS environment
-        os.environ["PYTHONHASHSEED"] = str(self.seed)
-        os.environ["CUBLAS_WORKSPACE_CONFIG"] = ":4096:8"
-
-        fixed_modules = []
-
-        # Python random
-        try:
-            import random
-
-            random.seed(self.seed)
-            fixed_modules.append("random")
-        except ImportError:
-            pass
-
-        # NumPy
-        try:
-            import numpy as np
-
-            np.random.seed(self.seed)
-            # Also set default_rng for new API
-            self._np = np
-            self._np_default_rng = np.random.default_rng(self.seed)
-            fixed_modules.append("numpy")
-        except ImportError:
-            self._np = None
-
-        # PyTorch
-        try:
-            import torch
-
-            torch.manual_seed(self.seed)
-            if torch.cuda.is_available():
-                torch.cuda.manual_seed_all(self.seed)
-                torch.backends.cudnn.deterministic = True
-                torch.backends.cudnn.benchmark = False
-                fixed_modules.append("torch+cuda")
-            else:
-                fixed_modules.append("torch")
-        except Exception as e:
-            # ImportError: torch not installed (silent skip).
-            # Anything else (e.g. CUDA driver mismatch, broken install): log
-            # at debug and skip. Auto-seed is best-effort — a misconfigured
-            # ML runtime should never block @stx.session for non-ML users.
-            log.debug(f"torch seed skipped: {type(e).__name__}: {e}")
-
-        # TensorFlow
-        try:
-            import tensorflow as tf
-
-            tf.random.set_seed(self.seed)
-            fixed_modules.append("tensorflow")
-        except Exception as e:
-            # ImportError: tf not installed.
-            # google.protobuf.runtime_version.VersionError: gencode/runtime
-            #   protobuf mismatch — surfaced once, then swallowed so the
-            #   rest of session.start can proceed.
-            log.debug(f"tensorflow seed skipped: {type(e).__name__}: {e}")
-
-        # JAX (deferred import to avoid circular imports)
-        try:
-            import jax
-
-            self._jax_key = jax.random.PRNGKey(self.seed)
-            fixed_modules.append("jax")
-        except (ImportError, AttributeError, RuntimeError):
-            # ImportError: jax not installed
-            # AttributeError: circular import in jax._src.clusters
-            # RuntimeError: other jax initialization errors
-            self._jax_key = None
-            pass
-
-        # First-time framework imports can consume Python and NumPy global
-        # entropy. Normalize both streams after framework initialization so
-        # cold and warm manager construction leave the same seeded state.
-        import random as _random
-
-        _random.seed(self.seed)
-        try:
-            import numpy as _np
-
-            _np.random.seed(self.seed)
-        except ImportError:
-            pass
-
-        if verbose and fixed_modules:
-            log.info(f"Fixed random seeds for: {', '.join(fixed_modules)}")
+        """Detect and seed the available random modules."""
+        seed_frameworks(self, self.verbose if verbose is None else verbose, log)
 
     def get_np_generator(self, name: str):
         """
@@ -307,87 +218,7 @@ class RandomStateManager:
             return True
 
     def _compute_hash(self, obj: Any) -> str:
-        """
-        Compute hash for various object types.
-
-        Supports:
-        - NumPy arrays
-        - PyTorch tensors
-        - TensorFlow tensors
-        - JAX arrays
-        - Pandas DataFrames/Series
-        - Lists, tuples, dicts
-        - Basic types (int, float, str, bool)
-        """
-        import numpy as np
-
-        # NumPy array
-        if isinstance(obj, np.ndarray):
-            return hashlib.sha256(obj.tobytes()).hexdigest()[:32]
-
-        # PyTorch tensor
-        try:
-            import torch
-
-            if isinstance(obj, torch.Tensor):
-                # Move to CPU and convert to numpy for consistent hashing
-                obj_np = obj.detach().cpu().numpy()
-                return hashlib.sha256(obj_np.tobytes()).hexdigest()[:32]
-        except ImportError:
-            pass
-
-        # TensorFlow tensor — catch any import-time failure (protobuf
-        # runtime version mismatch raises VersionError, not ImportError).
-        try:
-            import tensorflow as tf
-
-            if isinstance(obj, (tf.Tensor, tf.Variable)):
-                obj_np = obj.numpy()
-                return hashlib.sha256(obj_np.tobytes()).hexdigest()[:32]
-        except Exception:
-            pass
-
-        # JAX array
-        try:
-            import jax.numpy as jnp
-
-            if isinstance(obj, jnp.ndarray):
-                obj_np = np.array(obj)
-                return hashlib.sha256(obj_np.tobytes()).hexdigest()[:32]
-        except (ImportError, AttributeError, RuntimeError):
-            pass
-
-        # Pandas DataFrame/Series
-        try:
-            import pandas as pd
-
-            if isinstance(obj, (pd.DataFrame, pd.Series)):
-                obj_str = obj.to_json(orient="split", date_format="iso")
-                return hashlib.sha256(obj_str.encode()).hexdigest()[:32]
-        except ImportError:
-            pass
-
-        # Lists and tuples - convert to numpy array if numeric
-        if isinstance(obj, (list, tuple)):
-            try:
-                obj_np = np.array(obj)
-                if obj_np.dtype != object:  # Numeric array
-                    return hashlib.sha256(obj_np.tobytes()).hexdigest()[:32]
-            except:
-                pass
-            # Fall through to string representation
-
-        # Dictionaries - serialize to JSON
-        if isinstance(obj, dict):
-            try:
-                obj_str = json.dumps(obj, sort_keys=True, default=str)
-                return hashlib.sha256(obj_str.encode()).hexdigest()[:32]
-            except:
-                pass
-
-        # Default: convert to string
-        obj_str = str(obj)
-        return hashlib.sha256(obj_str.encode()).hexdigest()[:32]
+        return fingerprint(obj)
 
     def checkpoint(self, name: str = "checkpoint"):
         """Save current state of all generators."""
